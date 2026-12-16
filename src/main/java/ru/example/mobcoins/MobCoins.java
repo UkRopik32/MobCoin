@@ -41,8 +41,8 @@ public class MobCoins extends JavaPlugin implements Listener, CommandExecutor {
     private static final int MAX_REGULAR_COINS = 2000;
 
     // ── Asur ────────────────────────────────────────────────────────────────
-    private static final double ASUR_CHANCE_REGULAR = 0.05;
-    private static final double ASUR_CHANCE_BOSS    = 0.25;
+    private static final double ASUR_CHANCE_REGULAR = 0.05;   // 5% с обычных
+    private static final double ASUR_CHANCE_BOSS    = 0.25;   // 25% с боссов
     private static final int ASUR_MIN_REGULAR = 1;
     private static final int ASUR_MAX_REGULAR = 50;
     private static final int ASUR_MIN_BOSS    = 50;
@@ -135,15 +135,20 @@ public class MobCoins extends JavaPlugin implements Listener, CommandExecutor {
 
         if (!isBoss && !(entity instanceof Mob)) return;
 
+        // ── Монеты ──────────────────────────────────────────────────────────
         int coins;
         if (isBoss) {
             coins = SPECIAL_REWARD;
         } else {
             double hearts = entity.getMaxHealth() / 2.0;
-            coins = (int) Math.round(hearts * COINS_PER_HEART);
-            coins = Math.max(1, Math.min(coins, MAX_REGULAR_COINS));
+            int maxCoins = (int) Math.round(hearts * COINS_PER_HEART);
+            maxCoins = Math.max(1, Math.min(maxCoins, MAX_REGULAR_COINS));
+
+            // Случайное число от 1 до maxCoins включительно
+            coins = ThreadLocalRandom.current().nextInt(1, maxCoins + 1);
         }
 
+        // ── Asur (шанс) ─────────────────────────────────────────────────────
         int asur = 0;
         double chance = isBoss ? ASUR_CHANCE_BOSS : ASUR_CHANCE_REGULAR;
         if (random.nextDouble() < chance) {
@@ -192,7 +197,7 @@ public class MobCoins extends JavaPlugin implements Listener, CommandExecutor {
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         Integer coins = pdc.get(coinsKey, PersistentDataType.INTEGER);
         Integer asur = pdc.get(asurKey, PersistentDataType.INTEGER);
-        if (coins == null && asur == null) return;
+        if (coins == null && asur == null) return; // не наш мешок
 
         event.setCancelled(true);
         itemEntity.remove();
@@ -218,6 +223,7 @@ public class MobCoins extends JavaPlugin implements Listener, CommandExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!command.getName().equalsIgnoreCase("asur")) return false;
 
+        // /asur — свой баланс
         if (args.length == 0) {
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("§cТолько для игроков. Используйте: /asur balance <ник>");
@@ -227,6 +233,7 @@ public class MobCoins extends JavaPlugin implements Listener, CommandExecutor {
             return true;
         }
 
+        // /asur balance [ник]
         if (args[0].equalsIgnoreCase("balance")) {
             if (args.length < 2) {
                 if (!(sender instanceof Player player)) {
@@ -244,6 +251,7 @@ public class MobCoins extends JavaPlugin implements Listener, CommandExecutor {
             return true;
         }
 
+        // Дальше — админ-команды
         if (!sender.hasPermission("mobcoins.admin")) {
             sender.sendMessage("§cНедостаточно прав.");
             return true;
